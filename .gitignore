@@ -8,4 +8,4 @@ data/raw/readings/
 *.duckdb.wal
 *.duckdb.tmp
 data/raw/updates/
-
+logs/

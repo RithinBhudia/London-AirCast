@@ -6,6 +6,7 @@ from extract_readings import fetch_readings
 from pathlib import Path
 import json
 
+import logging
 
 def get_latest_timestamps(conn):
     ans = conn.execute("""
@@ -30,11 +31,13 @@ def get_extraction_dates(conn):
 
         end_date = datetime.now(timezone.utc).date() + timedelta(days = 1)
 
-        print()
-        print(site_code, species_code)
-        print("start:", start_date)
-        print("end:", end_date)
-        print()
+        logging.info(
+            "getting%s %s readings from %s to %s",
+            site_code,
+            species_code,
+            start_date,
+            end_date
+        )
 
         updating_periods.append([site_code, species_code, start_date, end_date])
 
@@ -61,13 +64,13 @@ def update_readings(conn):
         file_path = updating_readings_dir/f"{updating_reading[0]}_{updating_reading[1]}_{extraction_time}.json"
 
         if file_path.exists():
-            print(file_path.name ,"file already exists, skipping...")
+            logging.info("File already exists, skipping: %s", file_path.name)
             continue
 
         with open(file_path, "w") as file:
             json.dump(response, file)
 
-        print(f"downloaded readings for {updating_reading[0]}_{updating_reading[1]}_{extraction_time}.json")
+        logging.info("Saved update file: %s", file_path.name)
 
 
 

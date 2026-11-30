@@ -1,6 +1,8 @@
 import duckdb
 from transform_readings import get_combined_readings
 
+import logging
+
 
 
 
@@ -9,7 +11,7 @@ def load_updates(conn):
     updates_df = get_combined_readings("data/raw/updates")
 
     if updates_df.empty:
-        print("No update readings found.")
+        logging.info("No update readings found.")
         return
 
     # keep track of row order to resolve duplicates
@@ -100,9 +102,9 @@ FROM duckdb_updates_df
         FROM analytics.readings
     """).fetchone()[0]
 
-    print("Rows before:", count_before_update)
-    print("Rows after:", after)
-    print("New rows inserted:", after - count_before_update)
+    logging.info("Rows before update: %s", count_before_update)
+    logging.info("Rows after update %s:", after)
+    logging.info("New rows inserted: %s", after - count_before_update)
 
 # You can test this by running the script twice,
 # the second run should give you "New rows inserted: 0".
