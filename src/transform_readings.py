@@ -109,4 +109,3 @@ if __name__ == "__main__":
     print(updates_df.head())
     print(updates_df.shape)
     print(data_quality_checks(updates_df))
-
