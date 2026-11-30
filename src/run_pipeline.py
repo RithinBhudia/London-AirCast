@@ -7,6 +7,8 @@ from logging_config import setup_logging
 from update_readings import update_readings
 from load_updates import load_updates
 
+from validate_data import validate_data
+
 
 def main():
     setup_logging()
@@ -18,10 +20,14 @@ def main():
     try:
         update_readings(conn)
         load_updates(conn)
+
+        validate_data(conn)
+
         logging.info("Pipeline completed successfully")
 
+
     except Exception:
-        logging.info("Pipeline failed")
+        logging.exception("Pipeline failed")
         raise
     finally:
         conn.close()
