@@ -1,6 +1,9 @@
 .venv/
+venv/
 __pycache__/
+*.pyc
 .env
+.env.*
 .DS_Store
 data/raw/*.json
 data/raw/readings/
@@ -9,4 +12,7 @@ data/raw/readings/
 *.duckdb.tmp
 data/raw/updates/
 logs/
+*.log
 .pytest_cache/
+.coverage
+htmlcov/

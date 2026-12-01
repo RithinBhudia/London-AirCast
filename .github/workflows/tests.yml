@@ -1,0 +1,39 @@
+name: Python Tests
+
+# When to run 
+on:
+ push:
+ pull_request:
+
+# only needs permissions to read
+permissions:
+ contents: read
+
+jobs:
+ test:
+  runs-on: ubuntu-latest
+
+  steps:
+
+ # download the repo
+   - name: Checkout repository
+     uses: actions/checkout@v7
+
+   # set up python
+   - name: Set up Python
+     uses: actions/setup-python@v7
+     with:
+      python-version: "3.12"
+
+  # install dependencies
+   - name: Install dependencies
+     run: |
+      python -m pip install --upgrade pip
+      pip install duckdb pandas requests pytest
+
+  # run the automated tests
+   - name: Run pytest
+     env:
+      PYTHONPATH: .:src
+     run: python -m pytest tests/ -v
+
