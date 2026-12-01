@@ -1,14 +1,14 @@
 import duckdb
-from transform_readings import get_combined_readings
+from src.transform_readings import get_combined_readings
 
 import logging
 
 
 
 
-def load_updates(conn):
+def load_updates(conn, updates_path="data/raw/updates"):
     # Transform Json files
-    updates_df = get_combined_readings("data/raw/updates")
+    updates_df = get_combined_readings(updates_path)
 
     if updates_df.empty:
         logging.info("No update readings found.")
@@ -23,7 +23,7 @@ def load_updates(conn):
     # number of rows before
     count_before_update = conn.execute("""
 SELECT COUNT(*) FROM analytics.readings
-""").fetchone()[0]
+""").fetchall()[0][0]
 
     conn.begin()
 
@@ -100,7 +100,7 @@ FROM duckdb_updates_df
     after = conn.execute("""
         SELECT COUNT(*)
         FROM analytics.readings
-    """).fetchone()[0]
+    """).fetchall()[0][0]
 
     logging.info("Rows before update: %s", count_before_update)
     logging.info("Rows after update %s:", after)

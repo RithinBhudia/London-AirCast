@@ -9,3 +9,4 @@ data/raw/readings/
 *.duckdb.tmp
 data/raw/updates/
 logs/
+.pytest_cache/
