@@ -16,7 +16,7 @@ INSERT INTO analytics.site_species(
     date_measurement_start,
     date_measurement_end
 )
-SELECT
+SELECT DISTINCT
     site_code,
     species_code,
     TRY_CAST(date_measurement_start AS TIMESTAMP),

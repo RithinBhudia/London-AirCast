@@ -17,8 +17,10 @@ import json
 import requests
 from datetime import date
 
-# removed HR1 due to monitoring station inactivity
-sites = ["MY1", "BG1"]
+# Readded HR1 beacue I live there
+sites = ["MY1", "BG1", # The originals
+         "HR1", "BL0", "HK6", "HG1", "HG4", "LH0", "BX1", "GN5",
+         "CR9", "WAC", "LB4", "WAA", "HI0"]
 species = ["NO2"]
 
 
@@ -72,7 +74,6 @@ def main():
         for period, (start_date, end_date) in periods.items():
 
             for specie in species:
-                response = fetch_readings(site, specie, start_date, end_date)
 
                 file_path = readings_dir/f"{site}_{specie}_{period}.json"
 
@@ -80,6 +81,10 @@ def main():
                     print(file_path.name ,"file already exists, skipping...")
                     continue
 
+
+                response = fetch_readings(site, specie, start_date, end_date)
+
+                
                 with open(file_path, "w") as file:
                     json.dump(response, file)
 

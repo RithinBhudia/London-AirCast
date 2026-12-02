@@ -2,7 +2,9 @@ import json
 from pathlib import Path
 import pandas as pd
 
-sites = ["MY1", "BG1"]
+sites = ["MY1", "BG1", # The originals
+         "HR1", "BL0", "HK6", "HG1", "HG4", "LH0", "BX1", "GN5",
+         "CR9", "WAC", "LB4", "WAA", "HI0"]
 species = ["NO2"]
 
 

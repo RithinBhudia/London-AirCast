@@ -1,5 +1,5 @@
 import duckdb
-from src.transform_readings import get_combined_readings
+from transform_readings import get_combined_readings
 
 import logging
 
