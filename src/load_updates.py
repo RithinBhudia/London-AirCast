@@ -6,9 +6,9 @@ import logging
 
 
 
-def load_updates(conn, updates_path="data/raw/updates"):
+def load_updates(conn, updates_path="data/raw/updates", ending="*.json", historical=False):
     # Transform Json files
-    updates_df = get_combined_readings(updates_path)
+    updates_df = get_combined_readings(updates_path, ending = ending)
 
     if updates_df.empty:
         logging.info("No update readings found.")
@@ -25,11 +25,26 @@ def load_updates(conn, updates_path="data/raw/updates"):
 SELECT COUNT(*) FROM analytics.readings
 """).fetchall()[0][0]
 
+
+
+    if historical:
+        conflict_action = "DO NOTHING"
+    else:
+        conflict_action = """
+        DO UPDATE SET
+            value = EXCLUDED.value,
+            is_negative = EXCLUDED.is_negative
+
+        WHERE EXCLUDED.value IS NOT NULL
+        AND analytics.readings.value IS DISTINCT FROM EXCLUDED.value
+        """
+
+
     conn.begin()
 
     # clean the data as in clean_readings
     try:
-        conn.execute("""
+        conn.execute(f"""
 INSERT INTO analytics.readings(
 site_code,
 species_code,
@@ -82,12 +97,7 @@ FROM duckdb_updates_df
     WHERE occurances = 1
 
     ON CONFLICT (site_code, species_code, timestamp)
-    DO UPDATE SET
-    value = EXCLUDED.value,
-    is_negative = EXCLUDED.is_negative
-
-    WHERE EXCLUDED.value IS NOT NULL
-    AND analytics.readings.value IS DISTINCT FROM EXCLUDED.value
+    {conflict_action}
     """)
 
         conn.commit()

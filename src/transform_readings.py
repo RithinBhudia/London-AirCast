@@ -21,11 +21,11 @@ import json
 import pandas as pd
 from pathlib import Path
 
-def get_combined_readings(path):
+def get_combined_readings(path, ending = "*.json"):
     raw_dir = Path(path)
     dataframes = []
 
-    for file_path in raw_dir.glob("*.json"):
+    for file_path in raw_dir.glob(ending):
         
         with open(file_path, "r") as file:
             data = json.load(file)
