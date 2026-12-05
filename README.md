@@ -1,21 +1,49 @@
 # London AirCast
-London AirCast is a data engineering project that uses the London Air Quality Network (LAQN) API to collect, process and analyse historical air polution measurements across London.
+Pollution levels are not static. They change from street to street, hour to hour, and year to year.
 
-The aim is to at somepoint develop an interactive website that allows users to explore pollution level across London and replay historical measurements using an animated map. 
+London-AirCast is an end-to-end data engineering project that collects, processes and analyses historical air quality data across London using the London Air Quality Network (LAQN) API.
 
-> **Project Status:** In development
+The project aims to make pollution patterns easier to explore through an interactive Streamlit dashboard, allowing users to visualise how nitrogen dioxide (NO₂) concentrations vary across monitoring stations and over time.
 
-## 1. What I will build 
+> **Project Status:** I am planning to containerise the pipeline using Docker, to orchestrate workflows with Prefect, to integrate Azure Blob Storage and automate testing and deployment through GitHub Actions CI/CD.
 
-The planned application will allow users to:
+### Features
 
-- Explore air pollution measurements across London monitoring stations.
-- Replay historical pollution llevels using an interactive map and timeline slider.
+- **API Extraction:** Retrieves hourly NO₂ measurements and monitoring station metadata from the LAQN API.
 
-The project primarily focuses on building a reliable and reproducable data engineering pipeline.
+- **Data Transformation:** Uses Python and pandas to standardise raw JSON data into structured datasets.
+
+- **Database Management:** Uses DuckDB with separate staging and analytics schemas for data processing.
+
+- **Incremental Loading:** Retrieves new readings and updates existing measurements while preventing duplicates.
+
+- **Data Validation:** Checks station references, coordinates, monitoring dates, missing values and negative concentrations.
+
+- **Automated Testing:** Uses pytest to test data transformations and incremental loading, with GitHub Actions for CI.
+
+- **Interactive Dashboard:** Streamlit interface under development for exploring historical pollution measurements.
 
 
-### Repository structure
+
+## Technologies & Tools
+
+| Technology | Purpose | Status |
+|---|---|---|
+| Python | API extraction and data processing | Implemented |
+| pandas | Data transformation and cleaning | Implemented |
+| SQL / DuckDB | Database management and analytics | Implemented |
+| Streamlit | Interactive dashboard and visualisation | In Development |
+| pytest | Automated testing and data validation | Implemented |
+| GitHub Actions | Continuous integration and automated testing | Implemented |
+| Docker | Application containerisation | Planned |
+| Prefect | Workflow orchestration and scheduling | Planned |
+| Microsoft Azure | Cloud storage and infrastructure | Planned |
+| CI/CD | Automated testing and deployment | Partially Implemented |
+ 
+
+
+
+### Repository structure (Needs to be updated)
 
 ```text
 london-aircast/
@@ -50,6 +78,7 @@ london-aircast/
 │
 └── README.md
 ```
+
 ### Source
 The project uses data from the London Air Quality Network (LAQN), operated by the Environmental Research Group at Imperial Collage London.
 
