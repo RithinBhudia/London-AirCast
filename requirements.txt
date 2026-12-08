@@ -5,3 +5,6 @@ numpy
 pydeck
 plotly
 requests
+
+azure-storage-blob
+azure-identity
