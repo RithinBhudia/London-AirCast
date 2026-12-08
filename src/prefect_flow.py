@@ -3,34 +3,23 @@ from prefect import flow, task, get_run_logger
 from run_pipeline import main as run_pipeline
 
 
-@task(name = "check NO2 stations")
-def count_stations():
-
-    with duckdb.connect(
-        "data/london_aircast.duckdb",
-        read_only = True,
-    ) as conn:
-
-        station_num = conn.execute("""
-SELECT COUNT(DISTINCT site_code)
-
-FROM analytics.readings
-WHERE species_code = 'NO2'
-""").fetchone()[0]
-
-    logger = get_run_logger()
-    logger.info(f"Stations with NO2 data: {station_num}")
-
-    return station_num
+# run pipeline as a prefect task
+@task(name="Run London AirCast Pipeline",
+      retries=2,
+      retry_delay_seconds=60)
+def execute_pipeline():
+    run_pipeline()
 
 
-
-@flow(name = "London Aircast - Prefect flow")
+# define the Prefect flow
+@flow(name="London AirCast Pipeline")
 def aircast_flow():
-    count_stations()
+    execute_pipeline()
 
 
 
-
+# daily morning schedule
 if __name__ == "__main__":
-    aircast_flow()
+    aircast_flow.serve(name="morning-no2-updates",
+                       cron="0 7 * * *",
+                       pause_on_shutdown=True)

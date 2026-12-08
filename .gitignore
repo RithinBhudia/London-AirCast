@@ -8,7 +8,7 @@ __pycache__/
 data/raw/*.json
 data/raw/readings/
 data/raw/
-
+data/
 *.duckdb.wal
 *.duckdb.tmp
 data/raw/updates/

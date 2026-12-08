@@ -8,14 +8,30 @@ import json
 
 import logging
 
+from azure_storage import upload_raw_file
+
+
 def get_latest_timestamps(conn):
     ans = conn.execute("""
-SELECT site_code,
-species_code,
+SELECT r.site_code,
+r.species_code,
 MAX(timestamp) AS latest_timestamp
 
-FROM analytics.readings
-GROUP BY site_code, species_code
+FROM analytics.readings r
+
+JOIN analytics.sites s
+ON r.site_code = s.site_code
+
+WHERE r.species_code = 'NO2'
+AND (
+s.date_closed IS NULL
+OR s.date_closed >= CURRENT_DATE
+)
+
+
+
+
+GROUP BY r.site_code, r.species_code
 """).fetchall()
     
     return ans
@@ -70,7 +86,12 @@ def update_readings(conn):
         with open(file_path, "w") as file:
             json.dump(response, file)
 
+            
+
         logging.info("Saved update file: %s", file_path.name)
+
+        # Upload the saved JSON file to Azure
+        upload_raw_file(file_path, folder="updates")
 
 
 
