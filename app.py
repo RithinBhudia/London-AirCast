@@ -1,9 +1,15 @@
 
 import streamlit as st
 import duckdb
-from datetime import datetime
+from datetime import datetime, date
 
 import pydeck as pdk
+import pandas as pd
+from azure.storage.blob import BlobClient
+
+from pathlib import Path
+import os
+import base64
 
 
 st.set_page_config(page_title="London AirCast",
@@ -13,36 +19,219 @@ st.set_page_config(page_title="London AirCast",
 
 
 
+# so i can run the app locally as well
+@st.cache_resource(ttl=3600)
+def get_database_path():
+
+    try:
+        azure_url = st.secrets["AZURE_BLOB_URL"]
+    except (KeyError, FileNotFoundError):
+        azure_url = None
+
+    if not azure_url:
+        return "data/london_aircast.duckdb"
+
+    blob = BlobClient.from_blob_url(azure_url)
+
+    database_path = Path("/tmp/london_aircast.duckdb")
+    temporary_path = Path("/tmp/london_aircast.download")
+
+    try:
+        with open(temporary_path, "wb") as file:
+            blob.download_blob().readinto(file)
+
+        os.replace(temporary_path, database_path)
+    finally:
+        temporary_path.unlink(missing_ok=True)
+
+    return str(database_path)
+
+
+DB_PATH = get_database_path()
+
+
+
+# Shared checkbox state
+if "hide_inactive_sidebar" not in st.session_state:
+    st.session_state.hide_inactive_sidebar = True
+
+if "hide_inactive_map" not in st.session_state:
+    st.session_state.hide_inactive_map = True
+
+
+def sync_from_sidebar():
+    st.session_state.hide_inactive_map = (st.session_state.hide_inactive_sidebar)
+
+
+def sync_from_map():
+    st.session_state.hide_inactive_sidebar = (st.session_state.hide_inactive_map)
+
+
+
+# for informational sidebar
+def jump_to_date(target_date, target_hour):
+    st.session_state["view_date"] = target_date
+    st.session_state["view_hour"] = target_hour
+
+
+
+
 st.html("""
-<div style="padding: 8px 0 20px 0;">
+<style>
+
+/* reduce the spacing */
+@media (min-width: 601px) {
+
+    /* Reduce spacing between main page elements */
+    [data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] {
+        gap: 0.75rem !important;
+    }
+
+    /* Reduce spacing around section headings */
+    .aircast-section {
+        margin-top: 12px !important;
+        margin-bottom: 8px !important;
+    }
+
+    /* Reduce space below the main title */
+    .aircast-hero {
+        padding-bottom: 0 !important;
+    }
+}
+
+
+
+/* mobile formatting */
+@media (max-width: 600px) {
+    
+
+    /* Reduce vertical spacing */
+    .stMainBlockContainer [data-testid="stVerticalBlock"] {
+        gap: 0.5rem !important;
+    }
+
+    /* Reduce space below title */
+    .aircast-hero {
+        padding-bottom: 0 !important;
+    }
+
+    /* Reduce spacing around headings */
+    .aircast-section {
+        margin-top: 8px !important;
+        margin-bottom: 6px !important;
+    }
+
+
+    /* Reduce page boader spacing */
+    .stMainBlockContainer {
+        padding-left: 0.7rem;
+        padding-right: 0.7rem;
+        padding-top: 1rem;
+    }
+
+    /* title */
+    .aircast-title {
+        font-size: 28px !important;
+        letter-spacing: -1px !important;
+    }
+
+    /* subtitle */
+    .aircast-subtitle {
+        font-size: 13px !important;
+    }
+
+    /* headings */
+    .aircast-section-title {
+        font-size: 20px !important;
+    }
+
+    /* KPI values */
+    [data-testid="stMetricValue"] {
+        font-size: 22px !important;
+    }
+
+    /* KPI labels */
+    [data-testid="stMetricLabel"] {
+        font-size: 12px !important;
+    }
+
+    /* captions */
+    [data-testid="stCaptionContainer"] {
+        font-size: 11px !important;
+    }
+}
+
+
+
+/* Hide mobile map on desktop */
+.st-key-aircast_mobile_map {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    /* hide desktop map on phones */
+    .st-key-aircast_desktop_map {
+        display: none !important;
+    }
+
+    /* show mobile map */
+    .st-key-aircast_mobile_map {
+        display: block !important;
+    }
+}
+
+
+
+
+
+</style>
+""")
+
+
+
+
+
+
+
+
+st.html("""
+<style>
+/* desktop formatting */
+.aircast-title {
+    font-size: clamp(32px, 6vw, 56px);
+    font-weight: 750;
+    letter-spacing: -1.5px;
+    line-height: 1.15;
+
+    margin: 0;
+}
+
+.aircast-subtitle {
+    font-size: clamp(14px, 2vw, 17px);
+    color: #A9B1BA;
+    margin-top: 8px;
+}
+
+</style>
+
+
+
+<div class="aircast-hero" style="padding: 8px 0 20px 0;">
 
     <p style="
         color: #A9B1BA;
-        font-size: 12px;
+        font-size: 11px;
+        letter-spacing: 1.5px;
         font-weight: 600;
-        letter-spacing: 2px;
-        margin-bottom: 10px;
     ">
         LONDON AIR QUALITY INTELLIGENCE
     </p>
 
-    <h1 style="
-        color: #F5F5F4;
-        font-size: 56px;
-        font-weight: 750;
-        letter-spacing: -2px;
-        line-height: 1.1;
-        margin: 0;
-    ">
+    <h1 class="aircast-title">
         London <span style="color: #FBBF24;">Air</span>Cast
     </h1>
 
-
-    <p style="
-        color: #A9B1BA;
-        font-size: 17px;
-        margin: 0;
-    ">
+    <p class="aircast-subtitle">
         Explore London's historical air quality.
     </p>
 
@@ -53,21 +242,26 @@ st.html("""
 
 
 
+
+
 def section_heading(title, subtitle=None):
-    st.markdown(
+    st.html(
         f"""
-        <div style="margin-top: 28px; margin-bottom: 14px;">
+        <div class="aircast-section" style="margin-top: 16px; margin-bottom: 12px;">
             <h2 style="
-                font-size: 28px;
+                font-size: clamp(20px, 4vw, 28px);
+
                 color: #F5F5F4;
                 margin-bottom: 0.5px;
             ">
                 {title}
             </h2>
-            <div style="
+            <div class="aircast-section-title" style="
                 height: 3px;
-                width: 750px;
+                width: 100%;
+                max-width: 750px;
                 background: linear-gradient(
+
                     90deg,
                     #FBBF24 0%,
                     #66512F 55%,
@@ -78,8 +272,7 @@ def section_heading(title, subtitle=None):
             "></div>
             {f'<p style="color:#A1A1AA; margin-top:0;">{subtitle}</p>' if subtitle else ''}
         </div>
-        """,
-        unsafe_allow_html=True
+        """
     )
 
 
@@ -99,8 +292,7 @@ def get_marker_color(value):
 
 
 # Connect to your existing analytics database
-with duckdb.connect("data/london_aircast.duckdb",
-                    read_only=True) as conn:
+with duckdb.connect(DB_PATH, read_only=True) as conn:
 
     # Get the latest valid NO2 measurement for each station
     latest_readings = conn.execute("""
@@ -150,13 +342,52 @@ with st.sidebar:
     st.header("Explore air quality")
     st.caption("Choose a historical date and hour.")
 
+
+    hide_inactive = st.checkbox("Hide inactive stations",
+                                key = "hide_inactive_sidebar",
+                                on_change = sync_from_sidebar)
+
+
+
+    # important dates to explore in the sidebar
     selected_date = st.date_input("Select a date",
-                                  value=latest_timestamp.date())
+                                  value = latest_timestamp.date(),
+                                  key = "view_date")
 
     selected_hour = st.slider("Hour (GMT)",
-                              min_value=0,
-                              max_value=23,
-                              value=int(latest_timestamp.hour))
+                              min_value = 0,
+                              max_value = 23,
+                              value =int(latest_timestamp.hour),key="view_hour")
+
+    with st.expander("📅 Notable Dates to Explore"):
+
+        st.caption("Explore NO₂ measurements around major events and celebrations in London.")
+
+        st.button("Bonfire Night · 5 Nov · 22:00",
+                  on_click = jump_to_date,
+                  args = (date(2026, 11, 5), 22))
+
+        st.button("Fireworks Weekend · 7 Nov · 20:00",
+                  on_click = jump_to_date,
+                  args =(date(2026, 11, 7), 20))
+
+        st.button("Diwali · 8 Nov · 19:00",
+                  on_click = jump_to_date,
+            args=(date(2026, 11, 8), 19))
+
+        st.caption("Suggested times for exploration; elevated NO₂ levels are not guaranteed.")
+
+
+
+
+
+
+
+
+
+
+
+
 
 selected_timestamp = datetime.combine(selected_date,datetime.min.time()
                                       ).replace(hour=selected_hour)
@@ -165,18 +396,13 @@ selected_timestamp = datetime.combine(selected_date,datetime.min.time()
 
 
 
-
-
-
-
-with duckdb.connect("data/london_aircast.duckdb",
-                    read_only=True
-                    ) as conn:
+with duckdb.connect(DB_PATH, read_only=True) as conn:
 
     selected_readings = conn.execute("""
     SELECT
     s.site_code, s.site_name,
     s.latitude, s.longitude,
+    s.date_closed,
 
     r.timestamp,
     r.value
@@ -192,10 +418,14 @@ with duckdb.connect("data/london_aircast.duckdb",
 
     AND s.longitude IS NOT NULL
 
-    """, [selected_timestamp]).df()
 
 
+    AND (
+    ? = FALSE
+    OR s.date_closed IS NULL
+    OR CAST(s.date_closed AS DATE) >= CURRENT_DATE)
 
+    """, [selected_timestamp, hide_inactive]).df()
 
 
 
@@ -215,14 +445,22 @@ valid_readings["color"] = valid_readings["value"].apply(get_marker_color)
 with st.sidebar:
     st.divider()
 
+    site_names = dict(zip(latest_readings["site_code"],
+                          latest_readings["site_name"]))
+
     selected_site = st.selectbox("Monitoring station",
-                                 latest_readings["site_code"].tolist())
+                                 latest_readings["site_code"].tolist(),
+                                 format_func=lambda code: f"{code} — {site_names[code]}")
+
+
+
+
+
+
 
 
 # Retrieve historical data
-with duckdb.connect("data/london_aircast.duckdb",
-                    read_only=True
-                    ) as conn:
+with duckdb.connect(DB_PATH, read_only=True) as conn:
 
     history = conn.execute("""
     SELECT timestamp, value
@@ -250,37 +488,171 @@ section_heading("Air Quality Overview",
 
 ## KPI cards:
 
-col1, col2, col3 = st.columns(3, gap = "medium")
+# KPI calculations
+reporting = len(valid_readings)
+total = len(selected_readings)
+coverage = reporting / total if total > 0 else 0
 
-with col1:
-    reporting = len(valid_readings)
-    total = len(selected_readings)
-    coverage = reporting / total if total > 0 else 0
+average = valid_readings["value"].mean()
+highest = valid_readings["value"].max()
 
-    with st.container(border=True, height=130):
-        st.metric("Reporting stations",
-                  f"{reporting}/{total}",
-                  delta = f"{coverage:.0%} coverage",
-                  delta_color = "off",
-                  delta_arrow = "off")
+average_text = f"{average:.1f}" if reporting else "N/A"
+highest_text = f"{highest:.1f}" if reporting else "N/A"
+
+# KPI cards
+st.html("""
+<style>
+/* dont show mobile cards on desktop */
+.aircast-mobile-kpis {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    /* dont show desktop cards on phones */
+    .st-key-aircast_desktop_kpis {
+        display: none !important;
+    }
+
+    /* show all three cards in on wrow */
+    .aircast-mobile-kpis {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 6px;
+        width: 100%;
+    }
+
+    .aircast-mobile-card {
+        min-width: 0;
+        padding: 10px 6px;
+        border: 1px solid #374151;
+        border-radius: 10px;
+        text-align: center;
+    }
+
+    .aircast-mobile-label {
+        color: #A9B1BA;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+    .aircast-mobile-value {
+        color: #F5F5F4;
+        font-size: 20px;
+        font-weight: 700;
+        margin-top: 5px;
+    }
+
+    .aircast-mobile-note {
+        color: #A9B1BA;
+        font-size: 10px;
+        margin-top: 3px;
+    }
+}
+</style>
+""")
 
 
-with col2:
-    average = valid_readings["value"].mean()
 
-    with st.container(border = True, height = 130):
-        st.metric("Average NO₂ (µg/m³)",
-                  f"{average:.1f}" if not valid_readings.empty else "N/A",
-                  border = False)
+# desktop KPI cards
+with st.container(key="aircast_desktop_kpis"):
+
+    st.html("""
+    <style>
+    .desktop-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+    }
+
+    .desktop-kpi-card {
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+        align-items: center;
+        min-height: 150px;
+        min-width: 0;
+        padding: 16px 12px;
+        border: 1px solid #374151;
+        border-radius: 12px;
+        text-align: center;
+        box-sizing: border-box;
+    }
+
+    .desktop-kpi-label {
+        color: #A9B1BA;
+        font-size: 16px;
+    }
+
+    .desktop-kpi-value {
+        color: #F5F5F4;
+        font-size: 34px;
+        font-weight: 700;
+    }
+
+    .desktop-kpi-note {
+        color: #A9B1BA;
+        font-size: 14px;
+    }
+    </style>
+    """)
+
+    st.html(f"""
+    <div class="desktop-kpi-grid">
+
+        <div class="desktop-kpi-card">
+            <div class="desktop-kpi-label">Reporting Stations</div>
+            <div class="desktop-kpi-value">{reporting}/{total}</div>
+            <div class="desktop-kpi-note">{coverage:.0%} coverage</div>
+        </div>
+
+        <div class="desktop-kpi-card">
+            <div class="desktop-kpi-label">Average NO₂</div>
+            <div class="desktop-kpi-value">{average_text}</div>
+            <div class="desktop-kpi-note">µg/m³</div>
+        </div>
+
+        <div class="desktop-kpi-card">
+            <div class="desktop-kpi-label">Highest NO₂</div>
+            <div class="desktop-kpi-value">{highest_text}</div>
+            <div class="desktop-kpi-note">µg/m³</div>
+        </div>
+
+    </div>
+    """)
 
 
-with col3:
-    highest = valid_readings["value"].max()
 
-    with st.container(border = True, height = 130):
-        st.metric("Highest NO₂ (µg/m³)",
-                  f"{highest:.1f}" if not valid_readings.empty else "N/A",
-                  border = False)
+# Mobile KPI cards
+st.html(f"""
+<div class="aircast-mobile-kpis">
+
+    <div class="aircast-mobile-card">
+        <div class="aircast-mobile-label">Stations</div>
+        <div class="aircast-mobile-value">{reporting}/{total}</div>
+        <div class="aircast-mobile-note">{coverage:.0%} coverage</div>
+    </div>
+
+    <div class="aircast-mobile-card">
+        <div class="aircast-mobile-label">Avg NO₂</div>
+        <div class="aircast-mobile-value">{average_text}</div>
+        <div class="aircast-mobile-note">µg/m³</div>
+    </div>
+
+    <div class="aircast-mobile-card">
+        <div class="aircast-mobile-label">Max NO₂</div>
+        <div class="aircast-mobile-value">{highest_text}</div>
+        <div class="aircast-mobile-note">µg/m³</div>
+    </div>
+
+</div>
+""")
+
+
+
+
+
+
+
 
 
 
@@ -288,7 +660,13 @@ with col3:
 
 section_heading("London Monitoring Map")
 
-with st.container(border = True):
+with st.container(border=True):
+
+    hide_inactive = st.checkbox("Hide inactive stations",
+                                key = "hide_inactive_map",
+                                help = "Hide monitoring stations that have closed.",
+                                on_change= sync_from_map)
+
 
     # Include all stations, even those without measurements
     map_data = selected_readings.copy()
@@ -316,12 +694,15 @@ with st.container(border = True):
 
 
 
+
+
+
     if not map_data.empty:
 
 
         map_data["rgb"] = map_data["color"].apply(lambda c: list(bytes.fromhex(c[1:])))
 
-        # Create the station markers
+        # make the station markers
         layer = pdk.Layer("ScatterplotLayer",
                           data=map_data,
                           get_position="[longitude, latitude]",
@@ -334,20 +715,57 @@ with st.container(border = True):
                           get_line_color=[255, 255, 255],
                           line_width_min_pixels=2)
 
+        
+        # smaller station markers for mobile
+        mobile_layer = pdk.Layer("ScatterplotLayer",
+                                 data=map_data,
+                                 get_position="[longitude, latitude]",
+                                 get_fill_color="rgb",
+                                 get_radius=100,
+                                 radius_min_pixels=4,
+                                 pickable=True,
+                                 auto_highlight=True,
+                                 stroked=True,
+                                 get_line_color=[255, 255, 255],
+                                 line_width_min_pixels=1)
+
+
         # Create the map
         deck = pdk.Deck(layers=[layer],
                         initial_view_state=pdk.ViewState(latitude=51.5074,
                                                          longitude=-0.1278,
-                                                         zoom=10.5),
+                                                         zoom=9.5),
                                                          map_style=None,
                         tooltip={"text": "{site_name}\nNO₂: {value} µg/m³"})
 
-        # Display the map
-        st.pydeck_chart(deck, height=600, width="stretch")
+        
+
+        # Mobile map - starts more zoomed out
+        mobile_deck = pdk.Deck(layers=[mobile_layer],
+                               initial_view_state=pdk.ViewState(latitude=51.5074,
+                                                                longitude=-0.1278,
+                                                                zoom=8),
+                               map_style=None,
+                               tooltip={"text": "{site_name}\nNO₂: {value} µg/m³"})
 
 
 
 
+
+
+        ## Display the map
+        with st.container(key = "aircast_desktop_map"):
+            st.pydeck_chart(deck,
+                            height = 500,
+                            width = "stretch",
+                            key = "desktop_map")
+
+        # phone map
+        with st.container(key = "aircast_mobile_map"):
+            st.pydeck_chart(mobile_deck,
+                            height = 300,
+                            width = "stretch",
+                            key = "mobile_map")
 
 
 
@@ -361,24 +779,76 @@ with st.container(border = True):
     st.caption("Colour bands are illustrative and do not represent official UK health-risk categories.")
 
 
+
+
+
+
+
+
+
 section_heading('Historical <span style="color:#C58B21;">NO₂</span> Trends',
                 f"Hourly NO₂ concentrations | Station: {selected_site}")
 
+# show smaller chart on phones
+st.html("""
+<style>
+.st-key-aircast_mobile_trends {
+    display: none;
+}
+
+@media (max-width: 600px) {
+    .st-key-aircast_desktop_trends {
+        display: none !important;
+    }
+
+    .st-key-aircast_mobile_trends {
+        display: block !important;
+    }
+}
+</style>
+""")
+
 with st.container(border=True):
 
-    st.caption(f"Selected station: {selected_site}")
-
     if not history.empty:
-        st.line_chart(history, 
-                      x="timestamp",
-                      y="value",
-                      height=350,
-                      x_label="Time (GMT)",
-                      y_label="NO₂ (µg/m³)")
+
+        #  hourly measurements for desktop
+        with st.container(key="aircast_desktop_trends"):
+            st.caption(f"Selected station: {selected_site}")
+
+            st.line_chart(history,
+                    x="timestamp",
+                    y="value",
+                    height=350,
+                    x_label="Time (GMT)",
+                    y_label="NO₂ (µg/m³)")
+
+        # daily averages for mobile
+        with st.container(key="aircast_mobile_trends"):
+
+            daily_history = (history.assign(day=history["timestamp"].dt.floor("D"))
+                .groupby("day", as_index=False)["value"]
+                .mean())
+
+            st.caption(f"Station: {selected_site} | Daily average (µg/m³)")
+
+            st.line_chart(daily_history,
+                          x="day",
+                          y="value",
+                          height=220,
+                          x_label="",
+                          y_label="",
+                          color="#FBBF24")
+
+        st.caption("Based on the latest 1,000 valid hourly measurements")
+
     else:
         st.info("No historical measurements found.")
 
-    st.caption("Showing the latest 1,000 valid measurements")
+
+
+
+
 
 
 
@@ -386,16 +856,10 @@ with st.container(border=True):
 
 with st.expander("View hourly station data"):
 
-    st.dataframe(
-        selected_readings[
-            ["site_name", "timestamp", "value"]
-        ],
-        hide_index=True
-    )
+    st.dataframe(selected_readings[["site_name", "timestamp", "value"]],hide_index=True)
 
 
 
 st.divider()
 
-st.caption("London AirCast | "
-           "Data source: London Air Quality Network (LAQN)")
+st.caption("London AirCast | Data source: London Air Quality Network (LAQN)")
