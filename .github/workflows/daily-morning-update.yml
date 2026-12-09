@@ -5,6 +5,10 @@ name: London AirCast Daily Update
 on:
   workflow_dispatch:
 
+  schedule:
+    - cron: "15 6 * * *"
+
+
 permissions:
   contents: read
   id-token: write
@@ -49,6 +53,7 @@ jobs:
 
       # verify that github can access storage
       - name: Check Azure Blob Storage
+
         env:
           AZURE_STORAGE_ACCOUNT: ${{ vars.AZURE_STORAGE_ACCOUNT }}
         run: |
@@ -58,4 +63,69 @@ jobs:
             --auth-mode login \
             --query name \
             --output tsv
+
+
+    
+      # download the existing duckdb database
+      - name: Download DuckDB from Azure
+        env:
+          AZURE_STORAGE_ACCOUNT: ${{ vars.AZURE_STORAGE_ACCOUNT }}
+        run: |
+          mkdir -p data
+
+          az storage blob download \
+            --account-name "$AZURE_STORAGE_ACCOUNT" \
+            --container-name raw-readings \
+            --name database/london_aircast.duckdb \
+            --file data/london_aircast.duckdb \
+            --auth-mode login \
+            --overwrite true
+
+
+
+      # verify that duckdb can read database
+      - name: Verify DuckDB database
+        run: |
+          python -c "
+          import duckdb
+          conn = duckdb.connect(
+              'data/london_aircast.duckdb',
+              read_only=True
+          )
+          count = conn.execute(
+              'SELECT COUNT(*) FROM analytics.readings'
+          ).fetchone()[0]
+          print(f'Database downloaded: {count:,} readings')
+          conn.close()
+          "
+        
+        
+      # run the pipeline
+      - name: Run AirCast pipeline
+        env:
+          PYTHONPATH: .:src
+          AZURE_STORAGE_ACCOUNT: ${{ vars.AZURE_STORAGE_ACCOUNT }}
+        run: |
+          python -c "from run_pipeline import main; main()"
+
+
+
+
+
+        
+      # upload the updated database to azure
+      - name: Upload updated DuckDB to Azure
+        env:
+          AZURE_STORAGE_ACCOUNT: ${{ vars.AZURE_STORAGE_ACCOUNT }}
+        run: |
+          az storage blob upload \
+            --account-name "$AZURE_STORAGE_ACCOUNT" \
+            --container-name raw-readings \
+            --name database/london_aircast.duckdb \
+            --file data/london_aircast.duckdb \
+            --auth-mode login \
+            --overwrite true
+
+
+
 
