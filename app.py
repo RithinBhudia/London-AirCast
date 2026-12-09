@@ -173,7 +173,7 @@ st.html("""
     .stMainBlockContainer {
         padding-left: 0.7rem;
         padding-right: 0.7rem;
-        padding-top: 1rem;
+        padding-top: 4rem !important;
     }
 
     /* title */
