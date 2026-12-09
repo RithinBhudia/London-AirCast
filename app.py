@@ -79,6 +79,23 @@ def jump_to_date(target_date, target_hour):
 st.html("""
 <style>
 
+
+/* reduce spacing in pmap  */
+.st-key-aircast_map_panel [data-testid="stVerticalBlock"] {
+    gap: 0.5rem !important;
+}
+
+
+@media (min-width: 601px) {
+    .st-key-aircast_mobile_map {
+        display: none !important;
+    }
+
+    .st-key-mobile_legend {
+        display: none !important;
+    }
+}
+
 /* reduce the spacing */
 @media (min-width: 601px) {
 
@@ -101,8 +118,38 @@ st.html("""
 
 
 
+
+/* Reduce spacing between map and disclaimer */
+.st-key-aircast_desktop_map,
+.st-key-aircast_mobile_map {
+    margin-bottom: 0 !important;
+}
+
+
+
+.st-key-desktop_legend {
+    display: block;
+}
+
+.st-key-mobile_legend {
+    display: none !important;
+}
+
+@media (max-width: 600px) {
+    .st-key-desktop_legend {
+        display: none !important;
+    }
+
+    .st-key-mobile_legend {
+        display: block !important;
+    }
+}
+
+
+
 /* mobile formatting */
 @media (max-width: 600px) {
+
     
 
     /* Reduce vertical spacing */
@@ -140,6 +187,7 @@ st.html("""
         font-size: 13px !important;
     }
 
+
     /* headings */
     .aircast-section-title {
         font-size: 20px !important;
@@ -168,6 +216,8 @@ st.html("""
     display: none;
 }
 
+
+
 @media (max-width: 600px) {
     /* hide desktop map on phones */
     .st-key-aircast_desktop_map {
@@ -182,62 +232,8 @@ st.html("""
 
 
 
-
-
 </style>
 """)
-
-
-
-
-
-
-
-
-st.html("""
-<style>
-/* desktop formatting */
-.aircast-title {
-    font-size: clamp(32px, 6vw, 56px);
-    font-weight: 750;
-    letter-spacing: -1.5px;
-    line-height: 1.15;
-
-    margin: 0;
-}
-
-.aircast-subtitle {
-    font-size: clamp(14px, 2vw, 17px);
-    color: #A9B1BA;
-    margin-top: 8px;
-}
-
-</style>
-
-
-
-<div class="aircast-hero" style="padding: 8px 0 20px 0;">
-
-    <p style="
-        color: #A9B1BA;
-        font-size: 11px;
-        letter-spacing: 1.5px;
-        font-weight: 600;
-    ">
-        LONDON AIR QUALITY INTELLIGENCE
-    </p>
-
-    <h1 class="aircast-title">
-        London <span style="color: #FBBF24;">Air</span>Cast
-    </h1>
-
-    <p class="aircast-subtitle">
-        Explore London's historical air quality.
-    </p>
-
-</div>
-""")
-
 
 
 
@@ -330,8 +326,115 @@ if latest_readings.empty:
 
 latest_timestamp = latest_readings["timestamp"].max()
 
+latest_display = latest_timestamp.strftime("%d %b %Y, %H:%M GMT")
 
 
+
+st.html("""
+<style>
+
+
+.aircast-title {
+    font-size: clamp(32px, 6vw, 56px);
+    font-weight: 750;
+    letter-spacing: -1.5px;
+    line-height: 1.15;
+    margin-top: 0;
+    margin-bottom: 0;
+}
+
+.aircast-subtitle {
+    font-size: clamp(14px, 2vw, 17px);
+    color: #A9B1BA;
+    margin-top: 8px;
+}
+
+.aircast-hero {
+    padding: 0 !important;
+}
+
+.aircast-hero h1,
+.aircast-hero p {
+    margin-top: 0 !important;
+}
+
+.aircast-hero h1 {
+    margin-bottom: 8px !important;
+}
+
+.aircast-hero .aircast-eyebrow {
+    margin-bottom: 12px !important;
+}
+
+.aircast-hero .aircast-subtitle {
+    margin-bottom: 0 !important;
+}
+
+
+</style>
+
+
+
+
+""")
+
+
+
+st.html(f"""
+<div class="aircast-hero">
+
+    <p class="aircast-eyebrow" style="
+        color: #A9B1BA;
+        font-size: 11px;
+        letter-spacing: 1.5px;
+        font-weight: 600;
+    ">
+        LONDON AIR QUALITY INTELLIGENCE
+    </p>
+
+    <h1 class="aircast-title">
+        London <span style="color: #FBBF24;">Air</span>Cast
+    </h1>
+
+
+    <p class="aircast-subtitle">
+        Explore hourly NO₂ concentrations across London's monitoring
+        network, compare stations and investigate historical trends.
+    </p>
+
+
+
+<div style="
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 12px;
+">
+
+    <span style="
+        background: #203329;
+        color: #86EFAC;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 5px 11px;
+        border-radius: 999px;
+    ">
+        ● Data available
+    </span>
+
+    <span style="
+        color: #A9B1BA;
+        font-size: 12px;
+    ">
+        Latest reading: {latest_display}
+    </span>
+
+</div>
+
+
+</div>
+""")
 
 
 
@@ -363,26 +466,19 @@ with st.sidebar:
 
         st.caption("Explore NO₂ measurements around major events and celebrations in London.")
 
-        st.button("Bonfire Night · 5 Nov · 22:00",
+        st.button("🔥 Bonfire Night · 5 Nov 2026 · 22:00",
                   on_click = jump_to_date,
                   args = (date(2026, 11, 5), 22))
 
-        st.button("Fireworks Weekend · 7 Nov · 20:00",
+        st.button("🧨 Fireworks Weekend · 7 Nov 2026 · 20:00",
                   on_click = jump_to_date,
                   args =(date(2026, 11, 7), 20))
 
-        st.button("Diwali · 8 Nov · 19:00",
+        st.button("🪔 Diwali · 8 Nov 2026 · 19:00",
                   on_click = jump_to_date,
             args=(date(2026, 11, 8), 19))
 
         st.caption("Suggested times for exploration; elevated NO₂ levels are not guaranteed.")
-
-
-
-
-
-
-
 
 
 
@@ -431,10 +527,6 @@ with duckdb.connect(DB_PATH, read_only=True) as conn:
 
 
 
-
-
-
-
 # Prepare valid measurements
 valid_readings = selected_readings[selected_readings["value"].notna()& (selected_readings["value"] >= 0)].copy()
 
@@ -451,10 +543,6 @@ with st.sidebar:
     selected_site = st.selectbox("Monitoring station",
                                  latest_readings["site_code"].tolist(),
                                  format_func=lambda code: f"{code} — {site_names[code]}")
-
-
-
-
 
 
 
@@ -542,6 +630,11 @@ st.html("""
         margin-top: 5px;
     }
 
+    /* yellow middle card*/
+    .aircast-mobile-card:nth-child(2) .aircast-mobile-value {
+        color: #FBBF24;
+    }
+
     .aircast-mobile-note {
         color: #A9B1BA;
         font-size: 10px;
@@ -588,6 +681,12 @@ with st.container(key="aircast_desktop_kpis"):
         font-size: 34px;
         font-weight: 700;
     }
+
+    /* yellow the middle card */
+    .desktop-kpi-card:nth-child(2) .desktop-kpi-value {
+        color: #FBBF24;
+    }
+
 
     .desktop-kpi-note {
         color: #A9B1BA;
@@ -653,19 +752,29 @@ st.html(f"""
 
 
 
-
-
-
-
-
 section_heading("London Monitoring Map")
 
-with st.container(border=True):
+with st.container(border=True, key="aircast_map_panel"):
 
-    hide_inactive = st.checkbox("Hide inactive stations",
-                                key = "hide_inactive_map",
-                                help = "Hide monitoring stations that have closed.",
-                                on_change= sync_from_map)
+    left, right = st.columns([1.5, 3], vertical_alignment="center")
+
+    with left:
+        hide_inactive = st.checkbox("Hide inactive stations",
+                                    key = "hide_inactive_map",
+                                    help = "Hide monitoring stations that have closed.",
+                                    on_change = sync_from_map)
+
+    with right:
+        with st.container(key="desktop_legend"):
+            st.html("""
+            <div style="text-align:right; font-size:11px; color:#A9B1BA;">
+                🟢 Below 20 &nbsp;|&nbsp;
+                🟡 20–39.9 &nbsp;|&nbsp;
+                🔴 40+ &nbsp;|&nbsp;
+                ⚪ No reading (µg/m³)
+            </div>
+            """)
+
 
 
     # Include all stations, even those without measurements
@@ -688,11 +797,6 @@ with st.container(border=True):
     map_data.loc[has_reading, "no2_display"] = (map_data.loc[has_reading, "value"]
                                                 .apply(lambda value: f"{value:.1f} µg/m³")
     )
-
-
-
-
-
 
 
 
@@ -743,8 +847,8 @@ with st.container(border=True):
         # Mobile map - starts more zoomed out
         mobile_deck = pdk.Deck(layers=[mobile_layer],
                                initial_view_state=pdk.ViewState(latitude=51.5074,
-                                                                longitude=-0.1278,
-                                                                zoom=8),
+                                                                longitude=-0.1138,
+                                                                zoom=8.65),
                                map_style=None,
                                tooltip={"text": "{site_name}\nNO₂: {value} µg/m³"})
 
@@ -759,6 +863,19 @@ with st.container(border=True):
                             height = 500,
                             width = "stretch",
                             key = "desktop_map")
+            st.html("""
+            <div style="
+                margin-top: 0;
+                margin-bottom: 0;
+                color: #A9B1BA;
+                font-size: 12px;
+                line-height: 1.4;
+            ">
+                Colour bands are illustrative and do not represent
+                official UK health-risk categories.
+            </div>
+            """)
+
 
         # phone map
         with st.container(key = "aircast_mobile_map"):
@@ -767,22 +884,15 @@ with st.container(border=True):
                             width = "stretch",
                             key = "mobile_map")
 
+            st.caption(
+        "🟢 Below 20 | 🟡 20–39.9 | 🔴 40+ | ⚪ No reading (µg/m³)"
+    )
 
 
 
 
     else:
         st.info("No valid readings for this hour.")
-
-    st.caption("🟢 Below 20  |  🟡 20–39.9  |  🔴 40+ µg/m³  |  ⚪ No valid reading")
-
-    st.caption("Colour bands are illustrative and do not represent official UK health-risk categories.")
-
-
-
-
-
-
 
 
 
@@ -850,16 +960,19 @@ with st.container(border=True):
 
 
 
-
-
-
-
 with st.expander("View hourly station data"):
 
-    st.dataframe(selected_readings[["site_name", "timestamp", "value"]],hide_index=True)
+    st.dataframe(selected_readings[["site_name", "timestamp", "value"]],  hide_index=True)
+
 
 
 
 st.divider()
 
-st.caption("London AirCast | Data source: London Air Quality Network (LAQN)")
+st.caption("""
+London AirCast | Data: London Air Quality Network (LAQN) | Built with Python, DuckDB & Streamlit
+
+Hourly NO₂ measurements across London's monitoring stations. Missing and negative readings are excluded. Colour bands are illustrative and do not represent official UK health-risk categories.
+
+[View on GitHub](https://github.com/RithinBhudia/London-AirCast)
+""")
