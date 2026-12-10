@@ -137,7 +137,7 @@ def fetch_readings(site_code, species_code, start_date, end_date):
     url = ROOT_URL + f"/Data/SiteSpecies/SiteCode={site_code}/SpeciesCode={species_code}/StartDate={start_date}/EndDate={end_date}/Json"
 
     # get request to url
-    response = requests.get(url, timeout = (30, 90))
+    response = requests.get(url, timeout = (60, 90))
 
     # error:
     response.raise_for_status()
