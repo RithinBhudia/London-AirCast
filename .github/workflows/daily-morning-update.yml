@@ -98,21 +98,11 @@ jobs:
           print(f'Database downloaded: {count:,} readings')
           conn.close()
           "
-        
-        
-      # run the pipeline
-      - name: Run AirCast pipeline
-        env:
-          PYTHONPATH: .:src
-          AZURE_STORAGE_ACCOUNT: ${{ vars.AZURE_STORAGE_ACCOUNT }}
-        run: |
-          python -c "from run_pipeline import main; main()"
 
 
 
-
-
-        
+          
+      
       # upload the updated database to azure
       - name: Upload updated DuckDB to Azure
         env:

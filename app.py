@@ -20,7 +20,8 @@ st.set_page_config(page_title="London AirCast",
 
 
 # so i can run the app locally as well
-@st.cache_resource(ttl=3600)
+@st.cache_resource(ttl= 21600, 
+                   show_spinner = "loading latest data...")
 def get_database_path():
 
     try:
